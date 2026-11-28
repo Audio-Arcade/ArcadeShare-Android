@@ -14,7 +14,7 @@
 
 ## 📋 Présentation
 
-**Arcade Share** est un SDK qui intègre la fonctionnalité de *cast amélioré* d'Audio_Arcade directement dans vos applications musicales. Il permet le partage de musique à distance, de façon synchronisée, **sans que les auditeurs aient besoin d'être sur la même connexion internet**. Vous restez le maître de la session : les auditeurs ne peuvent que mettre en pause ou reprendre la lecture de leur côté uniquement.
+**Arcade Share** est un SDK qui intègre la fonctionnalité de *cast amélioré* d'Audio_Arcade directement dans vos applications musicales. Il permet le partage de musique à distance, de façon synchronisée, **sans que les auditeurs aient besoin d'être sur la même connexion internet**. Un hôte diffuse l'état de lecture (titre, artiste, position…) et la musique en cours, et jusqu'à 6 invités l'écoutent en synchro. Vous restez le maître de la session : les auditeurs ne peuvent que mettre en pause ou reprendre la lecture de leur côté uniquement.
 
 > ℹ️ **À noter :** le code de session fonctionne uniquement **de vous vers un autre appareil**. Il n'est pas possible d'écouter votre propre musique via ce code sur le même compte — le partage est conçu pour être partagé avec d'autres personnes, pas avec vous-même.
 
@@ -29,6 +29,17 @@
 | 👑 **Contrôle maître** | L'hôte garde la main sur tout. Les auditeurs peuvent uniquement pause / reprendre de leur côté. |
 | 🔗 **Compte lié et pseudo vérifié** *(V4)* | L'utilisateur lie son appareil à son compte Audio_Arcade : son pseudo réservé devient un pseudo **vérifié** et ne peut plus être usurpé. |
 | ✅ **Certification** | Ton application peut être certifiée par Audio_Arcade, et le SDK expose ce statut. |
+
+---
+
+## 🆕 Nouveautés de la 4.0
+
+- **Compte Audio_Arcade lié** : l'utilisateur lie son appareil à son compte et obtient un **pseudo vérifié**. Un pseudo réservé ne peut plus être usurpé.
+- **Plateforme déclarée** : chaque appli indique sa plateforme (Windows, Android…), visible dans « Applications connectées » du compte.
+- **Pseudo vérifié des participants** : l'invité voit le pseudo vérifié de l'hôte, et l'hôte celui de ses invités.
+- **Reconnexion plus robuste**, avec un événement dédié quand elle est abandonnée.
+
+> ℹ️ Les applications qui utilisent une version précédente continuent de fonctionner. Une version dépréciée est acceptée, avec un avertissement.
 
 ---
 
@@ -85,23 +96,26 @@
 10. [Référence des méthodes](#9-référence-des-méthodes)
 11. [Référence des événements](#10-référence-des-événements)
 12. [Migration depuis la V3 et historique](#11-migration-depuis-la-v3-et-historique)
+13. [Limites](#12-limites)
 
 ---
 
 ## 🔑 Authentification (appId)
 
-Chaque application qui utilise ArcadeShare doit posséder son propre `appId`, fourni par l'équipe Audio_Arcade ([formulaire de contact](https://audio-arcade.odoo.com/contactus)). Il permet d'autoriser ou de révoquer l'accès application par application.
+Chaque application qui intègre le SDK possède son **propre identifiant** (`appId`). Crée et gère tes identifiants depuis l'[espace développeur](https://audio-arcade.fr.eu.org/developpeur). Ils permettent d'identifier une application et de révoquer ses liaisons de compte, application par application.
+
+> ℹ️ La certification reste attribuée par l'équipe Audio_Arcade : la création d'un identifiant ne certifie pas automatiquement une application.
 
 | Élément | Qui le fournit | Rôle |
 |---|---|---|
-| `appId` | Toi (obtenu auprès d'Audio_Arcade) | Identifie ton application auprès du serveur |
+| `appId` | Toi (créé dans l'[espace développeur](https://audio-arcade.fr.eu.org/developpeur)) | Identifie ton application auprès du serveur |
 | `versionId` | Le SDK (intégré, ne pas modifier) | Identifie la version du SDK utilisée |
 
 | Situation | Comportement sous Android |
 |---|---|
 | `appId` inconnu ou désactivé | `onError` avec le message du serveur |
 | Application révoquée en cours de session | `onError` avec le motif, sans nouvelle tentative de reconnexion |
-| Version du SDK dépréciée (fonctionne encore) | Avertissement dans le logcat (tag `ArcadeShare`) |
+| Version du SDK dépréciée (fonctionne encore) | Avertissement dans le logcat (tag `ArcadeShare`) ; mets le SDK à jour |
 | Version du SDK inconnue | Connexion refusée : télécharge la dernière version du SDK |
 | Application non certifiée | Aucun blocage : `ArcadeShare.isCertified` vaut `false` (voir section 8) |
 
@@ -120,7 +134,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven("https://jitpack.io")
+        maven { url = uri("https://jitpack.io") }
     }
 }
 ```
@@ -170,7 +184,7 @@ Initialise le SDK une seule fois, avant toute utilisation — le plus sûr est d
 class MyApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        ArcadeShare.init(this, appId = "TON_APP_ID")   // fourni par Audio_Arcade
+        ArcadeShare.init(this, appId = "TON_APP_ID")   // créé dans l'espace développeur
     }
 }
 ```
@@ -246,7 +260,7 @@ ArcadeShare.broadcastState(
 
 > ℹ️ Le SDK renvoie lui-même le dernier état et la dernière piste à toute room qui démarre ou se reconnecte, et entretient une position à jour toutes les 2 secondes. Aucune boucle d'envoi n'est nécessaire côté application, et l'upload se fait en flux depuis l'URI (pas de copie du fichier).
 
-> ℹ️ **Reconnexion** : après une coupure réseau, chaque room se reconnecte automatiquement pendant environ 5 minutes. Si elle n'y parvient pas, la connexion est abandonnée et `onError` est appelé. Inutile de gérer la reconnexion toi-même dans `onDisconnected`.
+> ℹ️ **Reconnexion** : après une coupure réseau, chaque room se reconnecte automatiquement pendant environ 5 minutes. Si elle n'y parvient pas, la reconnexion est abandonnée et `onDisconnected` est appelé. Inutile de gérer la reconnexion toi-même.
 
 ### Restaurer les rooms au lancement
 
@@ -419,7 +433,7 @@ host.uploadMusic(file) { success -> }   // surcharge pour un java.io.File
 
 | Étape | Qui | Action |
 |---|---|---|
-| 1 | L'utilisateur | Se connecte avec Discord sur la page [Mon compte](https://audio-arcade.fr.eu.org/compte), réserve son pseudo, puis clique sur **Lier une application** : un code s'affiche (valable **10 minutes**, à usage unique). |
+| 1 | L'utilisateur | Ouvre la page [Mon compte](https://audio-arcade.fr.eu.org/compte) du site, réserve son pseudo, puis clique sur **Lier une application** : un code s'affiche (valable **10 minutes**, à usage unique). |
 | 2 | Ton application | Envoie ce code au SDK avec `ArcadeShare.linkAccount`. Le SDK obtient un **jeton secret** et le stocke chiffré sur l'appareil. |
 | 3 | Le SDK | Vérifie le jeton **automatiquement** à chaque connexion, avant de créer ou de rejoindre une room. |
 | 4 | L'utilisateur | Peut révoquer l'application à tout moment depuis **Applications connectées** sur son compte. À la connexion suivante, le SDK supprime le jeton local (`onLinkRevoked`). |
@@ -472,7 +486,7 @@ Côté invité, le pseudo vérifié de l'hôte est fourni par `GuestCallback.onH
 
 ### 3. Imposer le pseudo dans ton interface
 
-**Recommandation** : quand un compte est lié et possède un pseudo réservé, utilise ce pseudo à la place de la saisie libre, et verrouille le champ. Le serveur refuse de toute façon un pseudo réservé à qui n'en est pas propriétaire : le verrouillage n'est qu'un confort, la protection est côté serveur.
+**Recommandation** : quand un compte est lié et possède un pseudo réservé, impose ce pseudo dans ton interface plutôt que de laisser l'utilisateur en saisir un autre, et verrouille le champ. Le serveur refuse de toute façon un pseudo réservé à qui n'en est pas propriétaire : le verrouillage n'est qu'un confort, la protection est côté serveur.
 
 > ℹ️ La comparaison des pseudos ignore les majuscules, les accents et les séparateurs : `La_TNT`, `la-tnt` et `latnt` désignent le même pseudo.
 
@@ -495,7 +509,11 @@ Chaque liaison indique sa plateforme, affichée dans **Applications connectées*
 
 ## 8. Certification de l'application
 
-Le serveur sait si ton application est certifiée par Audio_Arcade. Cette information est **purement informative** : une application non certifiée continue de fonctionner. Elle te permet d'afficher un indicateur (accueil, paramètres, page des codes…) pour que l'utilisateur sache à qui il confie son code de session.
+Le serveur sait si ton application est certifiée par Audio_Arcade. Cette information est **purement informative** : une application non certifiée n'est pas bloquée et continue de fonctionner. Elle te permet d'afficher un indicateur (accueil, paramètres, page des codes…) pour que l'utilisateur sache à qui il confie son code de session.
+
+### Demande de certification
+
+Depuis l'[espace développeur](https://audio-arcade.fr.eu.org/developpeur), le propriétaire d'une application peut envoyer une demande préremplie. Le bot ouvre un salon privé dans la catégorie de certification ; le demandeur et le propriétaire configuré peuvent y échanger. L'équipe suit les huit contrôles dans le ticket. Les étapes bloquées par 🔒 peuvent être reprises séparément ; la certification n'est appliquée qu'après validation de toutes les étapes. Comme dans tout salon Discord, les membres ayant la permission Administrateur peuvent néanmoins voir le salon.
 
 ### Certification de ta propre application
 
@@ -512,9 +530,11 @@ ArcadeShare.onCertificationChanged = { certified: Boolean? ->   // thread princi
 
 ### Statut public d'une application (par son nom)
 
+Le statut est public, sans connexion ni room, d'après le *nom* de l'application :
+
 ```kotlin
 ArcadeShare.fetchCertificationStatus("Audio_Arcade") { status ->   // thread principal
-    // "certified" | "partial" | "unverified" | "revoked" | null (serveur injoignable)
+    // "certified" | "partial" | "unverified" | "revoked" | null (inconnu ou hors ligne)
 }
 ```
 
@@ -524,7 +544,7 @@ ArcadeShare.fetchCertificationStatus("Audio_Arcade") { status ->   // thread pri
 | `partial` | Certification partielle |
 | `unverified` | Application non vérifiée / non certifiée |
 | `revoked` | Certification révoquée |
-| `null` | Statut indisponible (réseau ou serveur injoignable) |
+| `null` | Statut indisponible (inconnu, réseau ou serveur injoignable) |
 
 > ℹ️ Cette requête est publique : elle ne nécessite ni connexion ni room, et ne révèle jamais l'`appId`.
 
@@ -607,8 +627,8 @@ override fun onHostCertification(certified: Boolean?) {
 | `onRoomCreated` | `RoomCode` | Room créée ou réactivée (aussi après une reconnexion) |
 | `onGuestJoined` | `RoomCode, String username` | Un invité rejoint |
 | `onGuestLeft` | `RoomCode, String username` | Un invité quitte |
-| `onError` | `String message` | Erreur (room pleine, nom réservé, appId refusé, connexion impossible, fichier refusé à l'envoi...) |
-| `onDisconnected` | — | Connexion perdue |
+| `onError` | `String message` | Erreur (room pleine, nom réservé, appId refusé ou révoqué, connexion impossible, fichier refusé à l'envoi...) |
+| `onDisconnected` | — | Connexion perdue, reconnexion abandonnée |
 
 ### `GuestCallback`
 
@@ -668,8 +688,22 @@ override fun onHostCertification(certified: Boolean?) {
 
 | Version | Nouveautés |
 |---|---|
-| **4.0.0** | Compte Audio_Arcade lié et pseudo vérifié (`linkAccount`, `unlink`, `hasStoredLink`, `isLinked`, `linkedHandle`, `linkedName`, `onLinkRevoked`), jeton chiffré par le Keystore. Protection des pseudos réservés. Plateforme déclarée automatiquement. `GuestCallback.onHostHandle`. |
+| **4.0.0** | Compte Audio_Arcade lié et pseudo vérifié (`linkAccount`, `unlink`, `hasStoredLink`, `isLinked`, `linkedHandle`, `linkedName`, `onLinkRevoked`), jeton chiffré par le Keystore. Protection des pseudos réservés. Plateforme déclarée automatiquement. `GuestCallback.onHostHandle`. `RoomJoinedResponse.HostHandle` et `GuestChangedResponse.VerifiedHandle` côté serveur. |
 | **3.x** | Exposition de la certification (`isCertified`, `onCertificationChanged`, `fetchCertificationStatus`, `onHostCertification`). Vérification de l'envoi de la musique. `audioUrl` authentifiée. Reconnexion automatique. |
+
+---
+
+## 12. Limites
+
+| Élément | Valeur |
+|---|---|
+| Invités par room | 6 |
+| Rooms permanentes par appareil | 2 |
+| Pseudo | 2 à 24 caractères (certains pseudos sont réservés) |
+| Fichier audio envoyé | 200 Mo maximum |
+| Formats acceptés | mp3, flac, wav, ogg, aac, m4a, opus |
+| Pochette dans l'état de lecture | environ 200 000 caractères ; au-delà, elle est ignorée |
+| Musique après le départ de l'hôte | supprimée du serveur au bout de 5 minutes ; la room est conservée |
 
 ---
 
