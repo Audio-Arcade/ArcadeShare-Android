@@ -1,21 +1,25 @@
 # ArcadeShare
 
-> ArcadeShare est un SDK de synchronisation audio en temps réel entre appareils pour Windows (C#, package NuGet `ArcadeShare`) et Android (Kotlin, via JitPack). Un hôte diffuse l'état de lecture et la musique à des invités via des rooms. Le serveur de synchronisation est hébergé par Audio_Arcade et son URL est intégrée au SDK : l'application fournit seulement son `appId`, obtenu auprès d'Audio_Arcade.
+> ArcadeShare est un SDK de synchronisation audio en temps réel entre appareils pour Windows (C#, package NuGet `ArcadeShare`) et Android (Kotlin, via JitPack). Un hôte diffuse l'état de lecture et la musique à des invités via des rooms. Le serveur de synchronisation est hébergé par Audio_Arcade et son URL est intégrée au SDK : l'application fournit seulement son `appId`, créé dans l'espace développeur Audio_Arcade. Version actuelle : 4.0.0.
 
 Notes importantes :
-- Un `appId` fourni par Audio_Arcade est obligatoire (formulaire de contact ci-dessous).
+- Un `appId` est obligatoire : il est créé et géré depuis l'espace développeur Audio_Arcade (lien ci-dessous). Créer un `appId` ne certifie pas l'application.
 - N'utiliser que les API décrites dans la documentation officielle ; ne pas inventer de méthodes ni de formats de message.
 - Ne pas modifier `versionId` dans le code du SDK.
 - La reconnexion est automatique ; ne pas la réimplémenter.
+- L'entrée dans une room est confirmée par `OnRoomJoined` (Windows) / `onRoomJoined` (Android) ; un refus arrive par `OnError` / `onError`.
+- Un pseudo réservé n'est utilisable que par son propriétaire vérifié, via la liaison de compte Audio_Arcade (V4) ; la vérification est automatique.
+- La certification d'une application est informative : elle ne bloque rien.
 - La retouche de musique (couper, tags) ne fait pas partie du SDK.
 
 ## Documentation
 
-- [Documentation officielle ArcadeShare (Windows C# et Android Kotlin)](https://audio-arcade.odoo.com/sdk-doc/arcadeshare): installation, guides hôte / invité, rooms permanentes, envoi de musique, certification, référence des méthodes et événements
-- [Obtenir un appId](https://audio-arcade.odoo.com/contactus): formulaire de contact Audio_Arcade
+- [Documentation officielle ArcadeShare (Windows C# et Android Kotlin)](https://audio-arcade.odoo.com/sdk-doc/arcadeshare): installation, guides hôte / invité, rooms permanentes, envoi de musique, compte lié et pseudo vérifié, certification, limites, référence des méthodes et événements
+- [Documentation en ligne du SDK](https://audio-arcade.fr.eu.org/sdk): version courte (démarrage rapide, compte lié, certification, erreurs, limites)
+- [Espace développeur (obtenir un appId)](https://audio-arcade.fr.eu.org/developpeur): création et gestion des identifiants d'application, demande de certification
 
 ## Packages
 
 - [NuGet : ArcadeShare](https://www.nuget.org/packages/ArcadeShare): SDK Windows (C#)
 - [SDK Windows, versions publiées (GitHub)](https://github.com/Audio-Arcade/ArcadeShare/releases): DLL alternative au package NuGet
-- [SDK Android (GitHub / JitPack)](https://github.com/Audio-Arcade/ArcadeShare-Android/releases): dépendance `com.github.Audio-Arcade:ArcadeShare-Android`
+- [SDK Android (GitHub / JitPack)](https://github.com/Audio-Arcade/ArcadeShare-Android/releases): dépendance `com.github.Audio-Arcade:ArcadeShare-Android:4.0.0`
